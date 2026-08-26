@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="data_pelanggan_view_list" model="ir.ui.view">
+            <field name="name">data.pelanggan.view.list</field>
+            <field name="model">data.pelanggan</field>
+            <field name="arch" type="xml">
+                <list string="Data Pelanggan">
+                    <field name="nik"/>
+                    <field name="name"/>
+                    <field name="no_telp"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="data_pelanggan_view_form" model="ir.ui.view">
+            <field name="name">data.pelanggan.view.form</field>
+            <field name="model">data.pelanggan</field>
+            <field name="arch" type="xml">
+                <form string="Data Pelanggan">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="nik"/>
+                                <field name="name"/>
+                            </group>
+                            <group>
+                                <field name="no_telp"/>
+                                <field name="alamat"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_data_pelanggan" model="ir.actions.act_window">
+            <field name="name">Data Pelanggan</field>
+            <field name="res_model">data.pelanggan</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <menuitem id="menu_data_pelanggan" name="Data Pelanggan" parent="menu_rental_motor_master" action="action_data_pelanggan" sequence="30"/>
+    </data>
+</odoo>

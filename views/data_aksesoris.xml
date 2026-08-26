@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="data_aksesoris_view_list" model="ir.ui.view">
+            <field name="name">data.aksesoris.view.list</field>
+            <field name="model">data.aksesoris</field>
+            <field name="arch" type="xml">
+                <list string="Data Aksesoris">
+                    <field name="name"/>
+                    <field name="stok"/>
+                    <field name="harga_tambahan"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="data_aksesoris_view_form" model="ir.ui.view">
+            <field name="name">data.aksesoris.view.form</field>
+            <field name="model">data.aksesoris</field>
+            <field name="arch" type="xml">
+                <form string="Data Aksesoris">
+                    <sheet>
+                        <group>
+                            <field name="name"/>
+                            <field name="stok"/>
+                            <field name="harga_tambahan"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_data_aksesoris" model="ir.actions.act_window">
+            <field name="name">Data Aksesoris</field>
+            <field name="res_model">data.aksesoris</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <menuitem id="menu_data_aksesoris" name="Data Aksesoris" parent="menu_rental_motor_master" action="action_data_aksesoris" sequence="40"/>
+    </data>
+</odoo>

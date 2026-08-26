@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="sewa_motor_view_list" model="ir.ui.view">
+            <field name="name">sewa.motor.view.list</field>
+            <field name="model">sewa.motor</field>
+            <field name="arch" type="xml">
+                <list string="Sewa Motor">
+                    <field name="name"/>
+                    <field name="pelanggan_id"/>
+                    <field name="motor_id"/>
+                    <field name="tanggal_sewa"/>
+                    <field name="status"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="sewa_motor_view_form" model="ir.ui.view">
+            <field name="name">sewa.motor.view.form</field>
+            <field name="model">sewa.motor</field>
+            <field name="arch" type="xml">
+                <form string="Sewa Motor">
+                    <header>
+                        <field name="status" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="pelanggan_id"/>
+                                <field name="motor_id"/>
+                                <field name="aksesoris_ids" widget="many2many_tags"/>
+                            </group>
+                            <group>
+                                <field name="tanggal_sewa"/>
+                                <field name="tanggal_kembali_rencana"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_sewa_motor" model="ir.actions.act_window">
+            <field name="name">Sewa Motor</field>
+            <field name="res_model">sewa.motor</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <!-- Buat Menu Dropdown Baru: Transaksi -->
+        <menuitem id="menu_rental_motor_transaksi" name="Transaksi" parent="menu_rental_motor_root" sequence="20"/>
+        
+        <menuitem id="menu_sewa_motor" name="Sewa Motor" parent="menu_rental_motor_transaksi" action="action_sewa_motor" sequence="10"/>
+    </data>
+</odoo>

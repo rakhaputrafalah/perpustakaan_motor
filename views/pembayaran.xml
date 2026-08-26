@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="pembayaran_transaksi_view_list" model="ir.ui.view">
+            <field name="name">pembayaran.transaksi.view.list</field>
+            <field name="model">pembayaran.transaksi</field>
+            <field name="arch" type="xml">
+                <list string="Pembayaran">
+                    <field name="sewa_id"/>
+                    <field name="total_tagihan"/>
+                    <field name="jumlah_bayar"/>
+                    <field name="status_pembayaran"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="pembayaran_transaksi_view_form" model="ir.ui.view">
+            <field name="name">pembayaran.transaksi.view.form</field>
+            <field name="model">pembayaran.transaksi</field>
+            <field name="arch" type="xml">
+                <form string="Pembayaran">
+                    <header>
+                        <field name="status_pembayaran" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="sewa_id"/>
+                                <field name="metode_pembayaran"/>
+                            </group>
+                            <group>
+                                <field name="total_tagihan"/>
+                                <field name="jumlah_bayar"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_pembayaran_transaksi" model="ir.actions.act_window">
+            <field name="name">Pembayaran</field>
+            <field name="res_model">pembayaran.transaksi</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <menuitem id="menu_pembayaran_transaksi" name="Pembayaran" parent="menu_rental_motor_transaksi" action="action_pembayaran_transaksi" sequence="30"/>
+    </data>
+</odoo>
