@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="kategori_motor_view_list" model="ir.ui.view">
+            <field name="name">kategori.motor.view.list</field>
+            <field name="model">kategori.motor</field>
+            <field name="arch" type="xml">
+                <list string="Kategori Motor">
+                    <field name="name"/>
+                    <field name="harga_sewa"/>
+                    <field name="keterangan"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="kategori_motor_view_form" model="ir.ui.view">
+            <field name="name">kategori.motor.view.form</field>
+            <field name="model">kategori.motor</field>
+            <field name="arch" type="xml">
+                <form string="Kategori Motor">
+                    <sheet>
+                        <group>
+                            <field name="name"/>
+                            <field name="harga_sewa"/>
+                            <field name="keterangan"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_kategori_motor" model="ir.actions.act_window">
+            <field name="name">Kategori Motor</field>
+            <field name="res_model">kategori.motor</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <!-- Menu dimasukkan ke bawah Data Master -->
+        <menuitem id="menu_kategori_motor" name="Kategori Motor" parent="menu_rental_motor_master" action="action_kategori_motor" sequence="20"/>
+    </data>
+</odoo>

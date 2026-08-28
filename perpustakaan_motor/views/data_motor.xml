@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- 1. Tampilan List (Tabel) -->
+        <record id="data_motor_view_list" model="ir.ui.view">
+            <field name="name">data.motor.view.list</field>
+            <field name="model">data.motor</field> <!-- Harus sesuai dengan _name di models.py -->
+            <field name="arch" type="xml">
+                <list string="Data Motor">
+                    <field name="name"/>
+                    <field name="plat_nomor"/>
+                    <field name="tahun"/>
+                    <field name="kategori_id"/>
+                    <field name="status"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- 2. Tampilan Form (Saat klik Create/Edit) -->
+        <record id="data_motor_view_form" model="ir.ui.view">
+            <field name="name">data.motor.view.form</field>
+            <field name="model">data.motor</field>
+            <field name="arch" type="xml">
+                <form string="Data Motor">
+                    <sheet>
+                        <group>
+                            <!-- Dibagi mnjd 2 kolom agar rapi -->
+                            <group>
+                                <field name="name"/>
+                                <field name="plat_nomor"/>
+                                <field name="tahun"/>
+                            </group>
+                            <group>
+                                <field name="kategori_id"/>
+                                <field name="status"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- 3. Action (Penghubung Menu dan Views) -->
+        <record id="action_data_motor" model="ir.actions.act_window">
+            <field name="name">Data Motor</field>
+            <field name="res_model">data.motor</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <!-- 4. Konfigurasi Menu Utama -->
+        <!-- Menu Paling Atas (Root) -->
+        <menuitem id="menu_rental_motor_root" name="Rental Motor" sequence="10"/>
+        
+        <!-- Dropdown Menu "Data Master" -->
+        <menuitem id="menu_rental_motor_master" name="Data Master" parent="menu_rental_motor_root" sequence="10"/>
+        
+        <!-- Sub-menu "Data Motor" yang bisa diklik -->
+        <menuitem id="menu_data_motor" name="Data Motor" parent="menu_rental_motor_master" action="action_data_motor" sequence="10"/>
+
+    </data>
+</odoo>

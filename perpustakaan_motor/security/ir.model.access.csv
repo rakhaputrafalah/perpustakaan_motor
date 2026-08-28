@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_kategori_motor,kategori.motor,model_kategori_motor,,1,1,1,1
+access_data_motor,data.motor,model_data_motor,,1,1,1,1
+access_data_pelanggan,data.pelanggan,model_data_pelanggan,,1,1,1,1
+access_data_aksesoris,data.aksesoris,model_data_aksesoris,,1,1,1,1
+access_sewa_motor,sewa.motor,model_sewa_motor,,1,1,1,1
+access_pengembalian_motor,pengembalian.motor,model_pengembalian_motor,,1,1,1,1
+access_pembayaran_transaksi,pembayaran.transaksi,model_pembayaran_transaksi,,1,1,1,1
