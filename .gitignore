@@ -4,3 +4,7 @@ __pycache__/
 *:Zone.Identifier
 __pycache__/
 *.pyc
+data/
+odoo.conf
+*.zip
+*Zone.Identifier*
