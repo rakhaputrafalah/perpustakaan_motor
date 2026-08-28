@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- View List Utama -->
+    <record id="view_equipment_loan_list" model="ir.ui.view">
+        <field name="name">equipment.loan.list</field>
+        <field name="model">equipment.loan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="borrower_id"/>
+                <field name="loan_date"/>
+                <field name="due_date"/>
+                <field name="return_date"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- View Form Utama -->
+    <record id="view_equipment_loan_form" model="ir.ui.view">
+        <field name="name">equipment.loan.form</field>
+        <field name="model">equipment.loan</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" string="Konfirmasi Pinjam" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_return" string="Kembalikan Alat" type="object" class="oe_highlight" invisible="state != 'ongoing'"/>
+                    <button name="action_late" string="Tandai Terlambat" type="object" invisible="state != 'ongoing'"/>
+                    <field name="state"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="borrower_id" invisible="state != 'draft'" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="loan_date" readonly="state != 'draft'"/>
+                            <field name="due_date" readonly="state != 'draft'"/>
+                            <field name="return_date" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    
+                    <!-- view keranjang-->
+                    <notebook>
+                        <page string="Daftar Alat Dipinjam">
+                            <field name="loan_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="equipment_id"/>
+                                    <field name="notes"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_equipment_loan" model="ir.actions.act_window">
+        <field name="name">Transaksi Peminjaman</field>
+        <field name="res_model">equipment.loan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_loan_status_history_list" model="ir.ui.view">
+        <field name="name">loan.status.history.list</field>
+        <field name="model">loan.status.history</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false">
+                <field name="loan_id"/>
+                <field name="old_state"/>
+                <field name="new_state"/>
+                <field name="changed_at"/>
+            </list>
+        </field>
+    </record>
+</odoo>
