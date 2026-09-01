@@ -13,6 +13,7 @@
     'data': [
         'security/ir.model.access.csv',
         'views/equipment_item_views.xml',
+        'views/equipment_loan_report.xml',
         'views/equipment_loan_views.xml',
         'views/loan_status_history_views.xml',
         'views/menu_views.xml',

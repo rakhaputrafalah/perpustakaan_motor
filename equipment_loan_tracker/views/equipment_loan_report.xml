@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ACTION PRINT (TOMBOL PRINT DI FORM) -->
+        
+    <record id="action_report_equipment_loan" model="ir.actions.report">
+        <field name="name">Bukti Peminjaman</field>
+        <field name="model">equipment.loan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">equipment_loan_tracker.report_equipment_loan_document</field>
+        <field name="report_file">equipment_loan_tracker.report_equipment_loan_document</field>
+        <field name="print_report_name">'Bukti_Pinjam_%s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_equipment_loan"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- QWeb report sederhana -->
+    <template id="report_equipment_loan_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2 class="mt-4 mb-4">
+                            <span>Bukti Peminjaman Alat</span>
+                        </h2>
+                        
+                        <!-- Informasi untuk di print -->
+                        <div class="row mb-4" style="font-size: 16px;">
+                            <div class="col-6">
+                                <strong>Peminjam:</strong>
+                                <br/>
+                                <span t-field="doc.borrower_id.name"/>
+                            </div>
+                            <div class="col-3">
+                                <strong>Tanggal Pinjam:</strong>
+                                <br/>
+                                <span t-field="doc.loan_date"/>
+                            </div>
+                            <div class="col-3">
+                                <strong>Jatuh Tempo:</strong>
+                                <br/>
+                                <span t-field="doc.due_date"/>
+                            </div>
+                        </div>
+
+                        <!-- Tabel Alat -->
+                        <table class="table table-sm o_main_table mt-4">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Nama Alat</th>
+                                    <th>Catatan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="no" t-value="1"/>
+                                <t t-foreach="doc.loan_line_ids" t-as="line">
+                                    <tr>
+                                        <td><span t-esc="no"/></td>
+                                        <td><span t-field="line.equipment_id.name"/></td>
+                                        <td><span t-field="line.notes"/></td>
+                                    </tr>
+                                    <t t-set="no" t-value="no + 1"/>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

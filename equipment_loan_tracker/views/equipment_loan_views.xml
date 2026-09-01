@@ -27,6 +27,12 @@
                     <button name="action_return" string="Kembalikan Alat" type="object" class="oe_highlight" invisible="state != 'ongoing'"/>
                     <button name="action_late" string="Tandai Terlambat" type="object" invisible="state != 'ongoing'"/>
                     <field name="state"/>
+                    <button name="%(equipment_loan_tracker.action_report_equipment_loan)d" 
+                     string="Print Bukti Peminjaman" 
+                     type="action" 
+                     class="oe_highlight" 
+                     icon="fa-print"
+                     invisible="state == 'draft'"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
