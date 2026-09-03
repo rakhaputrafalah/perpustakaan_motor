@@ -66,7 +66,7 @@ class EquipmentLoan(models.Model):
             if not record.due_date:
                 raise exceptions.ValidationError("Jangan lupa isi Tenggat Waktu sebelum mengonfirmasi peminjaman!")
             
-            # --- INTEGRASI INVENTORY: BARANG KELUAR ---
+            # --- MENGINTEGRASI INVENTORY BRG OUT---
             stock_location = self.env.ref('stock.stock_location_stock')
             customer_location = self.env.ref('stock.stock_location_customers')
             picking_type_out = self.env.ref('stock.picking_type_out')
@@ -93,7 +93,7 @@ class EquipmentLoan(models.Model):
             picking.action_confirm()
             picking.action_assign()
             
-            # PAKSA AMBIL STOK & VALIDASI UNTUK ODOO 18
+            # MENGAMBIL STOK
             for move in picking.move_ids:
                 move.quantity = move.product_uom_qty 
                 move.picked = True
@@ -107,7 +107,7 @@ class EquipmentLoan(models.Model):
 
     def action_return(self):
         for record in self:
-            # --- INTEGRASI INVENTORY: BARANG MASUK KEMBALI ---
+            # --- MENGINTEGRASI INVENTORY: BRG MASUK KEMBALI ---
             stock_location = self.env.ref('stock.stock_location_stock')
             customer_location = self.env.ref('stock.stock_location_customers')
             picking_type_in = self.env.ref('stock.picking_type_in')
@@ -155,7 +155,7 @@ class EquipmentLoan(models.Model):
             if not record.invoice_id:
                 invoice_lines = []
                 for line in record.loan_line_ids:
-                    # Fallback ke list_price bawaan Odoo jika lost_penalty_fee tidak ada
+                    # Fallback ke list_price
                     penalty_price = getattr(line.product_id, 'lost_penalty_fee', line.product_id.list_price) or line.product_id.list_price
                     
                     invoice_lines.append((0, 0, {

@@ -26,7 +26,7 @@
                     <button name="action_confirm" string="Konfirmasi Pinjam" type="object" class="oe_highlight" invisible="state != 'draft'"/>
                     <button name="action_return" string="Kembalikan Alat" type="object" class="oe_highlight" invisible="state != 'ongoing'"/>
                     
-                    <!-- UPDATE 1: Tombol baru untuk pemicu Invoice Denda -->
+                    <!-- UPDATE Invoice Denda -->
                     <button name="action_lost" string="Nyatakan Hilang" type="object" class="btn-danger" invisible="state != 'ongoing'"/>
                     
                     <button name="action_late" string="Tandai Terlambat" type="object" invisible="state != 'ongoing'"/>
@@ -37,7 +37,7 @@
                             icon="fa-print"
                             invisible="state == 'draft'"/>
                             
-                    <!-- UPDATE 2: Tambahan widget statusbar agar tampilan alur lebih profesional -->
+                    <!-- UPDATE : Tambahan widget statusbar agar tampilan alur lebih profesional -->
                     <field name="state" widget="statusbar" statusbar_visible="draft,ongoing,returned"/>
                 </header>
                 <sheet>
@@ -49,7 +49,7 @@
                     <group>
                         <group>
                             <field name="borrower_id" readonly="state != 'draft'"/>
-                            <!-- UPDATE 3: Field tracking Inventory & Invoicing (hanya muncul jika sudah ada datanya) -->
+                            <!-- UPDATE : Field tracking Inventory & Invoicing -->
                             <field name="picking_id" readonly="1"/>
                             <field name="invoice_id" readonly="1"/>
                         </group>
@@ -65,7 +65,7 @@
                         <page string="Daftar Alat Dipinjam">
                             <field name="loan_line_ids" readonly="state != 'draft'">
                                 <list editable="bottom">
-                                    <!-- UPDATE 4: Mengubah equipment_id menjadi product_id -->
+                                    <!-- UPDATE : Mengubah equipment_id menjadi product_id -->
                                     <field name="product_id"/>
                                     <field name="notes"/>
                                 </list>
