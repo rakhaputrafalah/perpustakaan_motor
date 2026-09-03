@@ -134,7 +134,7 @@ class EquipmentLoan(models.Model):
             picking_return.action_confirm()
             picking_return.action_assign()
             
-            # PAKSA KEMBALIKAN STOK & VALIDASI UNTUK ODOO 18
+            # KEMBALIKA STOK
             for move in picking_return.move_ids:
                 move.quantity = move.product_uom_qty
                 move.picked = True
