@@ -56,7 +56,7 @@
                                 <t t-foreach="doc.loan_line_ids" t-as="line">
                                     <tr>
                                         <td><span t-esc="no"/></td>
-                                        <td><span t-field="line.equipment_id.name"/></td>
+                                        <td><span t-field="line.product_id.name"/></td>
                                         <td><span t-field="line.notes"/></td>
                                     </tr>
                                     <t t-set="no" t-value="no + 1"/>

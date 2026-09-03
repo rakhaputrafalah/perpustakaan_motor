@@ -14,21 +14,21 @@ class EquipmentLoan(models.Model):
         ('draft', 'Draft'),
         ('ongoing', 'Berjalan'),
         ('returned', 'Dikembalikan'),
-        ('late', 'Terlambat')
+        ('late', 'Terlambat'),
+        ('lost', 'Hilang')
     ], string='Status Transaksi', default='draft', readonly=True)
 
-    # UPDTE FIELD BARU ONETOMANY BKN MANYTOONE
     loan_line_ids = fields.One2many('equipment.loan.line', 'loan_id', string='Daftar Alat')
 
-    @api.depends('borrower_id', 'loan_line_ids.equipment_id')
+    picking_id = fields.Many2one('stock.picking', string='Referensi Pengiriman Stok', readonly=True)
+    invoice_id = fields.Many2one('account.move', string='Invoice Denda', readonly=True)
+
+    @api.depends('borrower_id', 'loan_line_ids.product_id')
     def _compute_name(self):
         for record in self:
             if record.borrower_id:
-                # Mengambil nama alat yg ad di keranjang transaksi
-                alat_list = record.loan_line_ids.mapped('equipment_id.name')
-                
+                alat_list = record.loan_line_ids.mapped('product_id.name')
                 if alat_list:
-                    # Menggabungkan nama2 alat
                     nama_alat_gabungan = ", ".join(alat_list)
                     record.name = f"{nama_alat_gabungan} - {record.borrower_id.name}"
                 else:
@@ -37,22 +37,12 @@ class EquipmentLoan(models.Model):
                 record.name = "Transaksi Baru"
 
     @api.constrains('loan_line_ids', 'state')
-    def _check_double_booking(self):
+    def _check_stock_availability(self):
         for record in self:
-            if record.state == 'ongoing':
+            if record.state == 'draft':
                 for line in record.loan_line_ids:
-                    # Cek kelayakan
-                    if line.equipment_id.state not in ['available', 'on_loan']:
-                        raise exceptions.ValidationError(f"Tahan dulu! Alat '{line.equipment_id.name}' sedang rusak/tidak tersedia.")
-                    
-                    # Cek DoubleBook untuk tiap alat di keranjang
-                    overlapping_loans = self.env['equipment.loan.line'].search([
-                        ('equipment_id', '=', line.equipment_id.id),
-                        ('loan_id.state', '=', 'ongoing'),
-                        ('loan_id', '!=', record.id)
-                    ])
-                    if overlapping_loans:
-                        raise exceptions.ValidationError(f"Maaf, alat '{line.equipment_id.name}' sedang dipinjam!")
+                    if line.product_id.qty_available < 1:
+                        raise exceptions.ValidationError(f"Tahan! Stok '{line.product_id.name}' di gudang saat ini kosong (0).")
 
     def write(self, vals):
         if 'state' in vals:
@@ -67,41 +57,132 @@ class EquipmentLoan(models.Model):
                         'new_state': new_state,
                         'changed_at': fields.Datetime.now()
                     })
-                    
-                    # Ubah status alat yg ada di dlm keranjang
-                    if new_state == 'ongoing':
-                        record.loan_line_ids.mapped('equipment_id').write({'state': 'on_loan'})
-                    elif new_state in ['returned', 'draft']:
-                        record.loan_line_ids.mapped('equipment_id').write({'state': 'available'})
-
         return super(EquipmentLoan, self).write(vals)
 
     def action_confirm(self):
         for record in self:
             if not record.loan_line_ids:
                 raise exceptions.ValidationError("Daftar alat tidak boleh kosong! Masukkan minimal 1 alat.")
-            
-            # wajib isi tenggat waktu
             if not record.due_date:
                 raise exceptions.ValidationError("Jangan lupa isi Tenggat Waktu sebelum mengonfirmasi peminjaman!")
+            
+            # --- INTEGRASI INVENTORY: BARANG KELUAR ---
+            stock_location = self.env.ref('stock.stock_location_stock')
+            customer_location = self.env.ref('stock.stock_location_customers')
+            picking_type_out = self.env.ref('stock.picking_type_out')
+            
+            picking = self.env['stock.picking'].create({
+                'partner_id': record.borrower_id.id,
+                'picking_type_id': picking_type_out.id,
+                'location_id': stock_location.id,
+                'location_dest_id': customer_location.id,
+                'origin': record.name, 
+            })
+            
+            for line in record.loan_line_ids:
+                self.env['stock.move'].create({
+                    'name': f"Peminjaman {line.product_id.name}",
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': 1.0,
+                    'product_uom': line.product_id.uom_id.id,
+                    'picking_id': picking.id,
+                    'location_id': stock_location.id,
+                    'location_dest_id': customer_location.id,
+                })
+            
+            picking.action_confirm()
+            picking.action_assign()
+            
+            # PAKSA AMBIL STOK & VALIDASI UNTUK ODOO 18
+            for move in picking.move_ids:
+                move.quantity = move.product_uom_qty 
+                move.picked = True
                 
-            record.state = 'ongoing'
+            picking._action_done()
+            
+            record.write({
+                'picking_id': picking.id,
+                'state': 'ongoing'
+            })
 
     def action_return(self):
         for record in self:
-            record.state = 'returned'
-            # catat tanggal hari ini jika alat sdh di kmblikan
-            if not record.return_date:
-                record.return_date = fields.Date.today()
+            # --- INTEGRASI INVENTORY: BARANG MASUK KEMBALI ---
+            stock_location = self.env.ref('stock.stock_location_stock')
+            customer_location = self.env.ref('stock.stock_location_customers')
+            picking_type_in = self.env.ref('stock.picking_type_in')
+            
+            picking_return = self.env['stock.picking'].create({
+                'partner_id': record.borrower_id.id,
+                'picking_type_id': picking_type_in.id,
+                'location_id': customer_location.id,
+                'location_dest_id': stock_location.id,
+                'origin': f"Pengembalian {record.name}",
+            })
+            
+            for line in record.loan_line_ids:
+                self.env['stock.move'].create({
+                    'name': f"Pengembalian {line.product_id.name}",
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': 1.0,
+                    'product_uom': line.product_id.uom_id.id,
+                    'picking_id': picking_return.id,
+                    'location_id': customer_location.id,
+                    'location_dest_id': stock_location.id,
+                })
+                
+            picking_return.action_confirm()
+            picking_return.action_assign()
+            
+            # PAKSA KEMBALIKAN STOK & VALIDASI UNTUK ODOO 18
+            for move in picking_return.move_ids:
+                move.quantity = move.product_uom_qty
+                move.picked = True
+                
+            picking_return._action_done()
+            
+            record.write({
+                'state': 'returned',
+                'return_date': fields.Date.today() if not record.return_date else record.return_date
+            })
 
     def action_late(self):
         for record in self:
             record.state = 'late'
+
+    def action_lost(self):
+        for record in self:
+            if not record.invoice_id:
+                invoice_lines = []
+                for line in record.loan_line_ids:
+                    # Fallback ke list_price bawaan Odoo jika lost_penalty_fee tidak ada
+                    penalty_price = getattr(line.product_id, 'lost_penalty_fee', line.product_id.list_price) or line.product_id.list_price
+                    
+                    invoice_lines.append((0, 0, {
+                        'product_id': line.product_id.id,
+                        'quantity': 1,
+                        'price_unit': penalty_price,
+                        'name': f"Denda Kehilangan Alat: {line.product_id.name}"
+                    }))
+
+                # Generate account.move (Invoice)
+                invoice = self.env['account.move'].create({
+                    'move_type': 'out_invoice',
+                    'partner_id': record.borrower_id.id,
+                    'invoice_date': fields.Date.context_today(record),
+                    'invoice_line_ids': invoice_lines,
+                })
+                
+                record.write({
+                    'invoice_id': invoice.id,
+                    'state': 'lost'
+                })
+
 
 class EquipmentLoanLine(models.Model):
     _name = 'equipment.loan.line'
     _description = 'Baris Rincian Peminjaman'
 
     loan_id = fields.Many2one('equipment.loan', string='Referensi Peminjaman', ondelete='cascade')
-    equipment_id = fields.Many2one('equipment.item', string='Alat', required=True)
+    product_id = fields.Many2one('product.product', string='Barang (Alat)', required=True)
     notes = fields.Text(string='Catatan Kondisi')

@@ -9,10 +9,9 @@
     "license": "AGPL-3",
     'category': 'Education',
     'version': '18.0.1.0.0',
-    'depends': ['base'],
+    'depends': ['base', 'stock', 'account'],
     'data': [
         'security/ir.model.access.csv',
-        'views/equipment_item_views.xml',
         'views/equipment_loan_report.xml',
         'views/equipment_loan_views.xml',
         'views/loan_status_history_views.xml',

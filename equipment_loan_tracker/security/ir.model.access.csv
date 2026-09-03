@@ -1,5 +1,4 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_equipment_item,access_equipment_item,model_equipment_item,,1,1,1,1
 access_equipment_loan,access_equipment_loan,model_equipment_loan,,1,1,1,1
 access_loan_status_history,access_loan_status_history,model_loan_status_history,,1,1,1,1
 access_equipment_loan_line,access_equipment_loan_line,model_equipment_loan_line,base.group_user,1,1,1,1
