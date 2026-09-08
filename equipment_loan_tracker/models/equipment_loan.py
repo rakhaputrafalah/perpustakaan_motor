@@ -1,4 +1,6 @@
 from odoo import models, fields, api, exceptions
+from odoo.exceptions import ValidationError
+from datetime import timedelta
 
 class EquipmentLoan(models.Model):
     _name = 'equipment.loan'
@@ -23,11 +25,18 @@ class EquipmentLoan(models.Model):
     picking_id = fields.Many2one('stock.picking', string='Referensi Pengiriman Stok', readonly=True)
     invoice_id = fields.Many2one('account.move', string='Invoice Denda', readonly=True)
 
-    @api.depends('borrower_id', 'loan_line_ids.product_id')
+    @api.depends('borrower_id', 'loan_line_ids.product_id', 'loan_line_ids.lot_id')
     def _compute_name(self):
         for record in self:
             if record.borrower_id:
-                alat_list = record.loan_line_ids.mapped('product_id.name')
+                alat_list = []
+                for line in record.loan_line_ids:
+                    nama_alat = line.product_id.name or ''
+                    # Tambah Serial Number
+                    if line.lot_id:
+                        nama_alat += f" ({line.lot_id.name})"
+                    alat_list.append(nama_alat)
+                
                 if alat_list:
                     nama_alat_gabungan = ", ".join(alat_list)
                     record.name = f"{nama_alat_gabungan} - {record.borrower_id.name}"
@@ -43,6 +52,38 @@ class EquipmentLoan(models.Model):
                 for line in record.loan_line_ids:
                     if line.product_id.qty_available < 1:
                         raise exceptions.ValidationError(f"Tahan! Stok '{line.product_id.name}' di gudang saat ini kosong (0).")
+
+    # FITUR BARU: Validasi DateRange Booking agar tidak overlap
+    @api.constrains('loan_line_ids', 'loan_date', 'due_date', 'state')
+    def _check_date_overlap(self):
+        for loan in self:
+            if not loan.loan_date or not loan.due_date:
+                continue
+            
+            # Validasi 1: due_date tidak boleh sebelum loan_date
+            if loan.due_date < loan.loan_date:
+                raise ValidationError("Tanggal pengembalian (due date) tidak boleh lebih awal dari tanggal peminjaman!")
+
+            for line in loan.loan_line_ids:
+                if not line.lot_id:
+                    # Validasi bentrk hanya dicek jika barang memiliki lot_id (Serial Number)
+                    continue
+                
+                # Validasi 2: Cari tx lain dengan serial number yang sama dan rentang waktu bersinggungan
+                domain = [
+                    ('id', '!=', loan.id),
+                    ('state', 'in', ['draft', 'ongoing']),
+                    ('loan_line_ids.lot_id', '=', line.lot_id.id),
+                    ('loan_date', '<=', loan.due_date),
+                    ('due_date', '>=', loan.loan_date),
+                ]
+                overlapping_loans = self.search(domain)
+                if overlapping_loans:
+                    raise ValidationError(
+                        f"Unit dengan Serial Number [{line.lot_id.name}] sudah dibooking atau "
+                        f"sedang dipinjam pada rentang tanggal tersebut! "
+                        f"Silakan pilih tanggal lain atau gunakan unit lain."
+                    )      
 
     def write(self, vals):
         if 'state' in vals:
@@ -78,7 +119,7 @@ class EquipmentLoan(models.Model):
                 'location_dest_id': customer_location.id,
                 'origin': record.name, 
             })
-            
+
             for line in record.loan_line_ids:
                 self.env['stock.move'].create({
                     'name': f"Peminjaman {line.product_id.name}",
@@ -91,19 +132,38 @@ class EquipmentLoan(models.Model):
                 })
             
             picking.action_confirm()
-            picking.action_assign()
+            picking.action_assign() 
             
-            # MENGAMBIL STOK
-            for move in picking.move_ids:
-                move.quantity = move.product_uom_qty 
+            # FITUR BARU: Masukkan Serial Number spesifik ke dlm pergerakan stok
+            for loan_line, move in zip(record.loan_line_ids, picking.move_ids):
+                if loan_line.lot_id:
+                    move.move_line_ids = [(5, 0, 0), (0, 0, {
+                        'product_id': move.product_id.id,
+                        'product_uom_id': move.product_uom.id,
+                        'location_id': move.location_id.id,
+                        'location_dest_id': move.location_dest_id.id,
+                        'lot_id': loan_line.lot_id.id,
+                        'quantity': 1.0,
+                        'picking_id': picking.id,
+                    })]
+                else:
+                    
+                    move.quantity = move.product_uom_qty
+                
+                
                 move.picked = True
                 
-            picking._action_done()
+            picking._action_done() 
             
             record.write({
                 'picking_id': picking.id,
                 'state': 'ongoing'
             })
+
+            # Mengirim email notifikasi setelah berhasil dikonfirmsi pnjam
+            template = self.env.ref('equipment_loan_tracker.email_template_equipment_loan', raise_if_not_found=False)
+            if template and record.borrower_id.email:
+                template.send_mail(record.id, force_send=True)
 
     def action_return(self):
         for record in self:
@@ -132,14 +192,27 @@ class EquipmentLoan(models.Model):
                 })
                 
             picking_return.action_confirm()
-            picking_return.action_assign()
+            picking_return.action_assign() 
             
-            # KEMBALIKA STOK
-            for move in picking_return.move_ids:
-                move.quantity = move.product_uom_qty
+            # FITUR BARU: Kembalikan Serial Number spesifik ke gudang
+            for loan_line, move in zip(record.loan_line_ids, picking_return.move_ids):
+                if loan_line.lot_id:
+                    move.move_line_ids = [(5, 0, 0), (0, 0, {
+                        'product_id': move.product_id.id,
+                        'product_uom_id': move.product_uom.id,
+                        'location_id': move.location_id.id,
+                        'location_dest_id': move.location_dest_id.id,
+                        'lot_id': loan_line.lot_id.id,
+                        'quantity': 1.0,
+                        'picking_id': picking_return.id,
+                    })]
+                else:
+                    move.quantity = move.product_uom_qty
+                
+                
                 move.picked = True
                 
-            picking_return._action_done()
+            picking_return._action_done() 
             
             record.write({
                 'state': 'returned',
@@ -149,6 +222,26 @@ class EquipmentLoan(models.Model):
     def action_late(self):
         for record in self:
             record.state = 'late'
+            # FITUR Kirim Overdue Alert otomatis saat status berubah jadi late
+            template = self.env.ref('equipment_loan_tracker.email_template_overdue', raise_if_not_found=False)
+            if template and record.borrower_id.email:
+                template.send_mail(record.id, force_send=True)
+
+    @api.model
+    def _cron_send_reminder_h1(self):
+        # FITURCek tanggal besok untuk Reminder H-1
+        tomorrow = fields.Date.context_today(self) + timedelta(days=1)
+        
+        loans_due_tomorrow = self.search([
+            ('state', '=', 'ongoing'),
+            ('due_date', '=', tomorrow)
+        ])
+        
+        template = self.env.ref('equipment_loan_tracker.email_template_reminder_h1', raise_if_not_found=False)
+        if template:
+            for loan in loans_due_tomorrow:
+                if loan.borrower_id.email:
+                    template.send_mail(loan.id, force_send=True)
 
     def action_lost(self):
         for record in self:
@@ -158,14 +251,19 @@ class EquipmentLoan(models.Model):
                     # Fallback ke list_price
                     penalty_price = getattr(line.product_id, 'lost_penalty_fee', line.product_id.list_price) or line.product_id.list_price
                     
+                    deskripsi = f"Denda Kehilangan Alat: {line.product_id.name}"
+                    # FITUR BARU: Tambah Serial Number di kwitansi denda
+                    if line.lot_id:
+                        deskripsi += f" (SN: {line.lot_id.name})"
+
                     invoice_lines.append((0, 0, {
                         'product_id': line.product_id.id,
                         'quantity': 1,
                         'price_unit': penalty_price,
-                        'name': f"Denda Kehilangan Alat: {line.product_id.name}"
+                        'name': deskripsi
                     }))
 
-                # Generate account.move (Invoice)
+                # incoive
                 invoice = self.env['account.move'].create({
                     'move_type': 'out_invoice',
                     'partner_id': record.borrower_id.id,
@@ -178,6 +276,20 @@ class EquipmentLoan(models.Model):
                     'state': 'lost'
                 })
 
+    @api.model
+    def _cron_check_late_loans(self):
+        # Ambil tanggal hari ini
+        today = fields.Date.context_today(self)
+        
+        # Cari semua transaksi yang masih 'Berjalan' TAPI tanggal hari ini sudah melewati 'Tenggat Waktu'
+        late_loans = self.search([
+            ('state', '=', 'ongoing'),
+            ('due_date', '<', today)
+        ])
+        
+        # Ubah statusnya menjadi 'late' (Terlambat)
+        for loan in late_loans:
+            loan.action_late()       
 
 class EquipmentLoanLine(models.Model):
     _name = 'equipment.loan.line'
@@ -185,4 +297,8 @@ class EquipmentLoanLine(models.Model):
 
     loan_id = fields.Many2one('equipment.loan', string='Referensi Peminjaman', ondelete='cascade')
     product_id = fields.Many2one('product.product', string='Barang (Alat)', required=True)
+    
+    # FITUR BARU: Relasi ke Serial Number
+    lot_id = fields.Many2one('stock.lot', string='Serial Number', domain="[('product_id', '=', product_id)]")
+    
     notes = fields.Text(string='Catatan Kondisi')

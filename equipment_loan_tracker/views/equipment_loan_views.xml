@@ -25,11 +25,9 @@
                 <header>
                     <button name="action_confirm" string="Konfirmasi Pinjam" type="object" class="oe_highlight" invisible="state != 'draft'"/>
                     <button name="action_return" string="Kembalikan Alat" type="object" class="oe_highlight" invisible="state != 'ongoing'"/>
-                    
-                    <!-- UPDATE Invoice Denda -->
                     <button name="action_lost" string="Nyatakan Hilang" type="object" class="btn-danger" invisible="state != 'ongoing'"/>
-                    
                     <button name="action_late" string="Tandai Terlambat" type="object" invisible="state != 'ongoing'"/>
+                    
                     <button name="%(equipment_loan_tracker.action_report_equipment_loan)d" 
                             string="Print Bukti Peminjaman" 
                             type="action" 
@@ -37,7 +35,6 @@
                             icon="fa-print"
                             invisible="state == 'draft'"/>
                             
-                    <!-- UPDATE : Tambahan widget statusbar agar tampilan alur lebih profesional -->
                     <field name="state" widget="statusbar" statusbar_visible="draft,ongoing,returned"/>
                 </header>
                 <sheet>
@@ -49,7 +46,6 @@
                     <group>
                         <group>
                             <field name="borrower_id" readonly="state != 'draft'"/>
-                            <!-- UPDATE : Field tracking Inventory & Invoicing -->
                             <field name="picking_id" readonly="1"/>
                             <field name="invoice_id" readonly="1"/>
                         </group>
@@ -60,13 +56,14 @@
                         </group>
                     </group>
                     
-                    <!-- view keranjang-->
                     <notebook>
                         <page string="Daftar Alat Dipinjam">
                             <field name="loan_line_ids" readonly="state != 'draft'">
+                                <!-- ODOO 18 WAJIB MENGGUNAKAN LIST, BUKAN TREE -->
                                 <list editable="bottom">
-                                    <!-- UPDATE : Mengubah equipment_id menjadi product_id -->
                                     <field name="product_id"/>
+                                    <!-- FITUR BARU : Field tracking Serial Number / Lot -->
+                                    <field name="lot_id" options="{'no_create': True}" domain="[('product_id', '=', product_id)]"/>
                                     <field name="notes"/>
                                 </list>
                             </field>
@@ -80,6 +77,7 @@
     <record id="action_equipment_loan" model="ir.actions.act_window">
         <field name="name">Transaksi Peminjaman</field>
         <field name="res_model">equipment.loan</field>
+        <!-- ODOO 18 WAJIB MENGGUNAKAN list,form -->
         <field name="view_mode">list,form</field>
     </record>
 </odoo>

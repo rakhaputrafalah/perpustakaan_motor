@@ -60,6 +60,7 @@
                                 <tr>
                                     <th>No</th>
                                     <th>Nama Alat</th>
+                                    <th>Serial Number</th>
                                     <th>Catatan</th>
                                 </tr>
                             </thead>
@@ -69,6 +70,7 @@
                                     <tr>
                                         <td><span t-esc="no"/></td>
                                         <td><span t-field="line.product_id.name"/></td>
+                                        <td><span t-field="line.lot_id.name"/></td>
                                         <td><span t-field="line.notes"/></td>
                                     </tr>
                                     <t t-set="no" t-value="no + 1"/>

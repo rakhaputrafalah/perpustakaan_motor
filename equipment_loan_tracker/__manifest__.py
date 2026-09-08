@@ -16,6 +16,8 @@
         'views/equipment_loan_views.xml',
         'views/loan_status_history_views.xml',
         'views/menu_views.xml',
+        'data/cron.xml',
+        'data/mail_template.xml',
         
     ],
     'demo': [
