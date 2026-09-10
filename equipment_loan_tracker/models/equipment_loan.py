@@ -5,6 +5,13 @@ from datetime import timedelta
 class EquipmentLoan(models.Model):
     _name = 'equipment.loan'
     _description = 'Transaksi Peminjaman'
+    # mnmbahkan portal.mixin ke dalam _inherit
+    _inherit = ['portal.mixin', 'mail.thread', 'mail.activity.mixin']
+    
+    def _compute_access_url(self):
+        super(EquipmentLoan, self)._compute_access_url()
+        for loan in self:
+            loan.access_url = f'/my/equipment-loans/{loan.id}'
 
     name = fields.Char(string='Referensi', compute='_compute_name', store=True)
     borrower_id = fields.Many2one('res.partner', string='Peminjam', required=True)

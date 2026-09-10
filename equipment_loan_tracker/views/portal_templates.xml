@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menambahkn Menu di Halaman Utama Portal -->
+    <template id="portal_my_home_menu_loan" name="Portal layout : loan menu entry" inherit_id="portal.portal_my_home" priority="40">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="title">Peminjaman Alat</t>
+                <t t-set="url" t-value="'/my/equipment-loans'"/>
+                <t t-set="placeholder_count" t-value="'loan_count'"/>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- Halaman List Pinjaman -->
+    <template id="portal_my_loans_list" name="My Equipment Loans">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar"/>
+            
+            <!-- Tombol dipindah ke sini agar selalu muncul -->
+            <div class="row mb-3 mt-3">
+                <div class="col-12">
+                    <a href="/my/equipment-loans/new" class="btn btn-primary"><i class="fa fa-plus"/> Buat Pengajuan Baru</a>
+                </div>
+            </div>
+
+            <t t-if="not loans">
+                <div class="alert alert-warning mt8" role="alert">Anda belum memiliki histori peminjaman alat.</div>
+            </t>
+            
+            <t t-if="loans">
+                <t t-call="portal.portal_table">
+                    <thead>
+                        <tr>
+                            <th>Referensi</th>
+                            <th>Tanggal Pinjam</th>
+                            <th>Jatuh Tempo</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="loans" t-as="loan">
+                            <tr>
+                                <td>
+                                    <a t-attf-href="/my/equipment-loans/#{loan.id}">
+                                        peminjaman #<t t-out="loan.id"/>
+                                    </a>
+                                </td>
+                                <td><a t-attf-href="/my/equipment-loans/#{loan.id}"><t t-out="loan.loan_date"/></a></td>
+                                <td><t t-out="loan.due_date"/></td>
+                               <td><span class="badge bg-info text-dark"><t t-out="loan.state"/></span></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Halaman Detail Pinjaman -->
+    <template id="portal_loan_detail" name="Loan Detail">
+        <t t-call="portal.portal_layout">
+            <div class="card mt-3">
+                <div class="card-header bg-white">
+                    <h3>Detail Peminjaman</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <strong>Tanggal Pinjam:</strong> <span t-out="loan.loan_date"/><br/>
+                            <strong>Jatuh Tempo:</strong> <span t-out="loan.due_date"/><br/>
+                            <strong>Status:</strong> <span t-out="loan.state"/>
+                        </div>
+                        <div class="col-md-6">
+                            <!-- Memunculkan link ke Invoice -->
+                            <t t-if="loan.sudo().invoice_id">
+                                <div class="alert alert-danger" role="alert">
+                                    <strong>Tagihan Denda:</strong> <a t-attf-href="/my/invoices/#{loan.invoice_id.id}"><span t-out="loan.invoice_id.name"/></a>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                    
+                    <h4>Daftar Barang</h4>
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Barang</th>
+                                <th>Serial Number (SN)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="loan.loan_line_ids" t-as="line">
+                                <tr>
+                                    <td><t t-out="line.product_id.sudo().name"/></td>
+                                    <td><t t-out="line.lot_id.sudo().name or '-'"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Halaman Form Pengajuan Baru -->
+    <template id="portal_loan_create_form" name="Form Pengajuan Peminjaman">
+        <t t-call="portal.portal_layout">
+            <div class="container mt16 mb16">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Form Pengajuan Peminjaman Alat</h3>
+                    </div>
+                    <div class="card-body">
+                        <form action="/my/equipment-loans/submit" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Tanggal Pinjam</label>
+                                    <input type="date" class="form-control" name="loan_date" required="required"/>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Jatuh Tempo</label>
+                                    <input type="date" class="form-control" name="due_date" required="required"/>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Pilih Alat</label>
+                                <select class="form-control" name="product_id" required="required">
+                                    <option value="">-- Pilih Barang --</option>
+                                    <t t-foreach="products" t-as="product">
+                                        <option t-att-value="product.id"><t t-out="product.name"/></option>
+                                    </t>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Catatan / Keperluan</label>
+                                <textarea class="form-control" name="notes" rows="3" placeholder="Sebutkan alasan atau keperluan peminjaman alat ini..."></textarea>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">Kirim Pengajuan</button>
+                            <a href="/my/equipment-loans" class="btn btn-secondary">Batal</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>
